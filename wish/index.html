@@ -65,6 +65,8 @@ section{width:min(640px,100%)}
 @keyframes dance{from{transform:rotate(-5deg) scaleY(.97)}to{transform:rotate(5deg) translateY(-12px)}}
 #kid{animation:drop 1s .5s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes drop{from{transform:translateY(-120vh) rotate(-200deg)}}
 @keyframes w{to{transform:rotate(-24deg)}}
+#tap{position:fixed;inset:0;width:100%;padding:28px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tap .go{animation:pulse .8s infinite alternate}
 #again{background:var(--white);font-size:16px;min-height:46px;padding:8px 18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -81,7 +83,8 @@ section{width:min(640px,100%)}
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="pop" class="full" aria-hidden="true"></canvas>
 <main>
-<section id="hey">
+<section id="tap"><h1>A little surprise is waiting for you</h1><button class="go">Tap to begin ♪</button></section>
+<section id="hey" hidden>
 <h1 id="hi">Hey, I have a message for you</h1>
 <button id="env" class="idle" aria-label="Open the message"><svg viewBox="0 0 400 270" aria-hidden="true">
 <g stroke="#03262c" stroke-width="6" stroke-linejoin="round"><rect x="14" y="26" width="372" height="236" rx="18" fill="#03262c"/><rect x="8" y="12" width="372" height="236" rx="18" fill="#17857f"/>
@@ -112,7 +115,7 @@ section{width:min(640px,100%)}
 <script>{
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let timers=[],step='hey',busy=false,W0={rel:'any',idx:0,name:'',from:'',custom:''};
+let timers=[],step='tap',busy=false,W0={rel:'any',idx:0,name:'',from:'',custom:''};
 /* scenery */
 $('win').innerHTML=Array.from({length:46},(_,i)=>`<path opacity="${i%3?.8:.35}" d="M${20+(i*83)%1160} ${i%2?395:365}h12v15h-12z"/>`).join('');
 $('bulbs').innerHTML=Array.from({length:25},(_,i)=>{const x=i*50,k=x<420?[0,120,200,220,420,130]:x<820?[420,130,640,40,820,130]:[820,130,1000,220,1210,110],t=(x-k[0])/(k[4]-k[0]),y=(1-t)**2*k[1]+2*t*(1-t)*k[3]+t*t*k[5];return `<circle cx="${x}" cy="${y+9}" r="8" fill="${['#ffe14d','#ff4775','#fffdf4'][i%3]}"/>`}).join('');
@@ -189,7 +192,7 @@ const popper=el=>{const b=el.getBoundingClientRect(),left=el.id==='pl';S.popper(
 
 /* ---------- scenes ---------- */
 const later=(f,t)=>timers.push(setTimeout(f,t));
-const swap=s=>{timers.forEach(clearTimeout);timers=[];step=s;for(const i of['hey','letter','count','end'])$(i).hidden=i!==s;scrollTo(0,0)};
+const swap=s=>{timers.forEach(clearTimeout);timers=[];step=s;for(const i of['tap','hey','letter','count','end'])$(i).hidden=i!==s;scrollTo(0,0)};
 /* three colour rings burst from the tapped spot, the scene changes behind them, then they fly off */
 const wipe=(x,y,then)=>{if(calm){then();return}S.whoosh();const L=[...$('wipe').children],at=` at ${x}px ${y}px)`;
 Promise.all(L.map((e,i)=>e.animate([{clipPath:'circle(0px'+at},{clipPath:'circle(150vmax'+at}],{duration:560,delay:i*110,easing:'cubic-bezier(.6,0,.4,1)',fill:'both'}).finished)).then(()=>{then();
@@ -211,6 +214,8 @@ $('seal').animate([{transform:'scale(1)',opacity:1},{transform:'scale(2.4) rotat
 $('f1').animate([{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:260,delay:160,fill:'forwards',easing:'ease-in'}).finished.then(()=>{$('f1').style.visibility='hidden';$('f2').setAttribute('visibility','visible');S.paper();
 $('f2').animate([{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0)'}],{duration:240,easing:'ease-out'});
 $('sheet').animate([{transform:'none'},{transform:'translateY(-150px)'}],{duration:620,delay:160,fill:'forwards',easing:'cubic-bezier(.3,1.5,.5,1)'}).finished.then(()=>setTimeout(show,120))})};
+/* browsers block sound until a tap, so this first tap starts the song before the envelope appears */
+$('tap').onclick=()=>{if(busy)return;busy=true;audio();playSong();const[x,y]=mid($('tap').querySelector('button'));wipe(x,y,()=>{swap('hey');busy=false})};
 $('env').onclick=$('open').onclick=open;
 const party=()=>{songLevel(.4);swap('end');busy=false;S.tune();
 const salvo=n=>{for(let i=0;i<n;i++)later(()=>rocket(),i*210)};
@@ -223,7 +228,7 @@ $('again').onclick=()=>{if(busy)return;busy=true;const[x,y]=mid($('again'));wipe
 $('pl').onclick=e=>{audio();popper(e.currentTarget)};$('pr').onclick=e=>{audio();popper(e.currentTarget)};
 $('kid').onclick=()=>{audio();for(let i=0;i<4;i++)later(()=>rocket(),i*160)};
 addEventListener('pointerdown',e=>{if(step==='end'&&!busy&&!e.target.closest('button')){audio();rocket(e.clientX,e.clientY)}});
-addEventListener('hashchange',()=>{songLevel(.9);fill();swap('hey')});
+addEventListener('hashchange',()=>{songLevel(.9);fill();swap(on()?'hey':'tap')});
 const start=d=>{fill();audio();playSong();if(d?.step==='letter')swap('letter');else if(d?.step==='end')party()};
 start();
 }
